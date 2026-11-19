@@ -98,6 +98,15 @@ bool VoodooI2CPCIController::start(IOService* provider) {
 
     configurePCI();
 
+    // Huawei MateBook: DSDT _PS0 is empty and enablePCIPowerManagement(D3)
+    // in configurePCI() may leave the controller in D3hot with unreadable MMIO.
+    // Force D0 by clearing the PMCSR power-state bits directly AFTER configurePCI.
+    UInt32 pmcsr = physical_device.pci_device->configRead32(0x84);
+    if ((pmcsr & 0x3) != 0) {
+        physical_device.pci_device->configWrite32(0x84, pmcsr & ~0x3u);
+        IOSleep(10);  // D3hot→D0 needs time to stabilize
+    }
+
     if (mapMemory() != kIOReturnSuccess) {
         IOLog("%s::%s Could not map memory\n", getName(), physical_device.name);
         return false;
