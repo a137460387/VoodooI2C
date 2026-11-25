@@ -348,6 +348,14 @@ IOReturn VoodooI2CControllerDriver::prepareTransferI2C(VoodooI2CControllerBusMes
         nub->setProperty("VI2C-diag-timeout-rxflr", readRegister(DW_IC_RXFLR), 32);
         nub->setProperty("VI2C-diag-timeout-msg-idx", bus_device.message_write_index, 32);
         nub->setProperty("VI2C-diag-timeout-msg-num", bus_device.message_number, 32);
+
+        // Full LPSS reset to unwedge hardware state machine after timeout.
+        // toggleBusState(OFF) alone doesn't clear ACTIVITY when slave holds SCL.
+        writeRegister(0x1 | DW_IC_ENABLE_ABORT, DW_IC_ENABLE);
+        IODelay(100);
+        readRegister(DW_IC_CLR_TX_ABRT);
+        writeRegister((2<<1) | 0x3, 0x200 + 0x4);  // LPSS_PRIV_RESETS = FUNC|IDMA
+        IODelay(1000);
         initialiseBus();
         return kIOReturnTimeout;
     }
