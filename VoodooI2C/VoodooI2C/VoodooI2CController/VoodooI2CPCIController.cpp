@@ -109,7 +109,7 @@ bool VoodooI2CPCIController::start(IOService* provider) {
         if ((pmcsr & kPCIPMCSPowerStateMask) != kPCIPMCSPowerStateD0) {
             pmcsr = (pmcsr & ~kPCIPMCSPowerStateMask) | kPCIPMCSPowerStateD0;
             physical_device.pci_device->extendedConfigWrite32(pm_cap_offset + 4, pmcsr);
-            IOSleep(10);  // D3hot→D0 needs time to stabilize
+            IOSleep(50);  // D3hot→D0 needs time to stabilize; 10ms proved marginal on RPL-P cold boot
         }
     }
 
