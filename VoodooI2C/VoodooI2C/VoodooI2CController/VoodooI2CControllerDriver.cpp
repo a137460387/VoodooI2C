@@ -357,6 +357,13 @@ IOReturn VoodooI2CControllerDriver::prepareTransferI2C(VoodooI2CControllerBusMes
         writeRegister((2<<1) | 0x3, 0x200 + 0x4);  // LPSS_PRIV_RESETS = FUNC|IDMA
         IODelay(1000);
         initialiseBus();
+
+        // DIAG: verify post-reset state
+        nub->setProperty("VI2C-diag-postreset-status", readRegister(DW_IC_STATUS), 32);
+        nub->setProperty("VI2C-diag-postreset-enable", readRegister(DW_IC_ENABLE), 32);
+        nub->setProperty("VI2C-diag-postreset-txflr", readRegister(DW_IC_TXFLR), 32);
+        nub->setProperty("VI2C-diag-postreset-comp-type", readRegister(DW_IC_COMP_TYPE), 32);
+
         return kIOReturnTimeout;
     }
 
