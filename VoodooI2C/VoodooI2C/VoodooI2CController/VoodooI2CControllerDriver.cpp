@@ -312,6 +312,9 @@ IOReturn VoodooI2CControllerDriver::prepareTransferI2C(VoodooI2CControllerBusMes
     IOReturn sleep;
 
     if (!bus_device.awake || waitBusNotBusyI2C() != kIOReturnSuccess) {
+        nub->setProperty("VI2C-diag-busy-awake", bus_device.awake, 8);
+        nub->setProperty("VI2C-diag-busy-status", readRegister(DW_IC_STATUS), 32);
+        nub->setProperty("VI2C-diag-busy-enable", readRegister(DW_IC_ENABLE), 32);
         return kIOReturnBusy;
     }
 
@@ -338,6 +341,13 @@ IOReturn VoodooI2CControllerDriver::prepareTransferI2C(VoodooI2CControllerBusMes
 
     if (sleep == THREAD_TIMED_OUT) {
         IOLog("%s::%s Timeout waiting for bus to accept transfer request\n", getName(), bus_device.name);
+        nub->setProperty("VI2C-diag-timeout-status", readRegister(DW_IC_STATUS), 32);
+        nub->setProperty("VI2C-diag-timeout-enable", readRegister(DW_IC_ENABLE), 32);
+        nub->setProperty("VI2C-diag-timeout-intr-stat", readRegister(DW_IC_RAW_INTR_STAT), 32);
+        nub->setProperty("VI2C-diag-timeout-txflr", readRegister(DW_IC_TXFLR), 32);
+        nub->setProperty("VI2C-diag-timeout-rxflr", readRegister(DW_IC_RXFLR), 32);
+        nub->setProperty("VI2C-diag-timeout-msg-idx", bus_device.message_write_index, 32);
+        nub->setProperty("VI2C-diag-timeout-msg-num", bus_device.message_number, 32);
         initialiseBus();
         return kIOReturnTimeout;
     }
@@ -359,10 +369,12 @@ IOReturn VoodooI2CControllerDriver::prepareTransferI2C(VoodooI2CControllerBusMes
         return kIOReturnSuccess;
 
     if (bus_device.command_error == DW_IC_ERR_TX_ABRT) {
+        nub->setProperty("VI2C-diag-abort-source", bus_device.abort_source, 32);
         handleAbortI2C();
         return kIOReturnError;
     }
 
+    nub->setProperty("VI2C-diag-cmd-error", bus_device.command_error, 32);
     return kIOReturnNotReady;
 }
 
@@ -652,6 +664,13 @@ bool VoodooI2CControllerDriver::start(IOService* provider) {
     }
 
     setProperty("VoodooI2CServices Supported", kOSBooleanTrue);
+
+    // DIAG: post-init register snapshot
+    setProperty("VI2C-diag-init-enable", readRegister(DW_IC_ENABLE), 32);
+    setProperty("VI2C-diag-init-status", readRegister(DW_IC_STATUS), 32);
+    setProperty("VI2C-diag-init-con", readRegister(DW_IC_CON), 32);
+    setProperty("VI2C-diag-init-comp-type", readRegister(DW_IC_COMP_TYPE), 32);
+    setProperty("VI2C-diag-init-awake", bus_device.awake, 8);
 
     registerService();
 

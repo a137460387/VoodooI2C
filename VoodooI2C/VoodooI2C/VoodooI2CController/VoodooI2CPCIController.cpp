@@ -102,10 +102,12 @@ bool VoodooI2CPCIController::start(IOService* provider) {
     // in configurePCI() may leave the controller in D3hot with unreadable MMIO.
     // Force D0 by clearing the PMCSR power-state bits directly AFTER configurePCI.
     UInt32 pmcsr = physical_device.pci_device->configRead32(0x84);
+    provider->setProperty("VI2C-diag-pmcsr-pre", pmcsr, 32);
     if ((pmcsr & 0x3) != 0) {
         physical_device.pci_device->configWrite32(0x84, pmcsr & ~0x3u);
         IOSleep(10);  // D3hot→D0 needs time to stabilize
     }
+    provider->setProperty("VI2C-diag-pmcsr-post", physical_device.pci_device->configRead32(0x84), 32);
 
     if (mapMemory() != kIOReturnSuccess) {
         IOLog("%s::%s Could not map memory\n", getName(), physical_device.name);
